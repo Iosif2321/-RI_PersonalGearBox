@@ -1,0 +1,9 @@
+name = "RI Personal Gear Box";
+picture = "";
+logo = "";
+logoOver = "";
+tooltip = "RI Personal Gear Box";
+tooltipOwned = "RI Personal Gear Box";
+overview = "Adds personal persistent gear box inventory to synchronized mission objects.";
+author = "RI Team";
+overviewPicture = "";
