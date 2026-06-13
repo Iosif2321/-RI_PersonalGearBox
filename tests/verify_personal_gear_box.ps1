@@ -37,10 +37,23 @@ function Assert-Contains {
     }
 }
 
+function Assert-NotContains {
+    param([string]$Text, [string]$Pattern, [string]$Label)
+    if ($Text -match $Pattern) {
+        Add-Failure $Label
+    }
+}
+
 function Assert-FileContains {
     param([string]$Path, [string]$Pattern, [string]$Label)
     $text = Read-Text $Path
     Assert-Contains $text $Pattern $Label
+}
+
+function Assert-FileNotContains {
+    param([string]$Path, [string]$Pattern, [string]$Label)
+    $text = Read-Text $Path
+    Assert-NotContains $text $Pattern $Label
 }
 
 $requiredFiles = @(
@@ -63,7 +76,6 @@ $functionFiles = @(
     "fn_initBox.sqf",
     "fn_canShowPlayerAction.sqf",
     "fn_canAccessBox.sqf",
-    "fn_openBox.sqf",
     "fn_claimBox.sqf",
     "fn_snapshotCargo.sqf",
     "fn_restoreCargo.sqf",
@@ -72,10 +84,9 @@ $functionFiles = @(
     "fn_saveAll.sqf",
     "fn_monitorBoxes.sqf",
     "fn_isAdmin.sqf",
+    "fn_getAdminSteamIDs.sqf",
     "fn_requestOpen.sqf",
-    "fn_allowOpenClient.sqf",
-    "fn_notifyClient.sqf",
-    "fn_setupClientGuards.sqf"
+    "fn_publishClientActions.sqf"
 )
 
 foreach ($file in $functionFiles) {
@@ -90,10 +101,10 @@ Assert-Contains $config "class\s+CfgFunctions" "config.cpp must define CfgFuncti
 Assert-Contains $config "class\s+CfgRemoteExec" "config.cpp must define CfgRemoteExec"
 Assert-Contains $config "class\s+RIPGB_ModulePersonalGearBox" "config.cpp must define the Eden module"
 Assert-Contains $config "requiredAddons\[\]\s*=\s*\{[^}]*cba_main[^}]*cba_settings[^}]*cba_xeh[^}]*A3_Modules_F" "config.cpp must depend on CBA and module support"
+Assert-Contains $config "serverOnly\s*=\s*1" "config.cpp must mark the addon as server-only"
 Assert-Contains $config "mode\s*=\s*1" "CfgRemoteExec must use whitelist mode"
 Assert-Contains $config "class\s+RIPGB_fnc_requestOpen\s*\{\s*allowedTargets\s*=\s*2" "requestOpen must be server-targeted"
-Assert-Contains $config "class\s+RIPGB_fnc_allowOpenClient\s*\{\s*allowedTargets\s*=\s*0" "allowOpenClient must be client-callable"
-Assert-Contains $config "class\s+RIPGB_fnc_notifyClient\s*\{\s*allowedTargets\s*=\s*0" "notifyClient must be client-callable"
+Assert-NotContains $config "RIPGB_fnc_(allowOpenClient|notifyClient|setupClientGuards|openBox)" "CfgRemoteExec/CfgFunctions must not depend on RIPGB client functions"
 Assert-Contains $config "function\s*=\s*`"RIPGB_fnc_modulePersonalGearBox`"" "Eden module must call modulePersonalGearBox"
 Assert-Contains $config "sync\[\]\s*=\s*\{`"AnyVehicle`"\}" "Eden module must sync to an object"
 Assert-Contains $config "OwnerSteamID" "Eden module must expose OwnerSteamID"
@@ -117,10 +128,12 @@ Assert-FileContains $modulePath "PersonalBoxID" "modulePersonalGearBox must read
 Assert-FileContains $modulePath "OwnerSteamID" "modulePersonalGearBox must read OwnerSteamID"
 
 $initBoxPath = Join-Path $functionsRoot "fn_initBox.sqf"
+Assert-FileContains $initBoxPath "if\s*\(!isServer\)\s*exitWith" "initBox must be server-only"
 Assert-FileContains $initBoxPath "RIPGB_Initialized" "initBox must mark initialized boxes"
-Assert-FileContains $initBoxPath "addAction" "initBox must add actions"
-Assert-FileContains $initBoxPath "RIPGB_fnc_canShowPlayerAction" "normal action must use canShowPlayerAction condition"
-Assert-FileContains $initBoxPath "RIPGB_fnc_isAdmin" "admin action must use whitelist admin condition"
+Assert-FileContains $initBoxPath "RIPGB_fnc_publishClientActions" "initBox must publish client actions from the server"
+Assert-FileNotContains $initBoxPath "hasInterface" "initBox must not require the addon on clients"
+Assert-FileNotContains $initBoxPath "RIPGB_fnc_canShowPlayerAction" "published normal action must not call client RIPGB functions"
+Assert-FileNotContains $initBoxPath "RIPGB_fnc_isAdmin" "published admin action must not call client RIPGB functions"
 
 $canShowPath = Join-Path $functionsRoot "fn_canShowPlayerAction.sqf"
 Assert-FileContains $canShowPath "RIPGB_OwnerSteamID" "canShowPlayerAction must inspect owner"
@@ -131,10 +144,6 @@ Assert-FileContains $canShowPath "_owner\s*isEqualTo\s*_uid" "canShowPlayerActio
 $canAccessPath = Join-Path $functionsRoot "fn_canAccessBox.sqf"
 Assert-FileContains $canAccessPath "RIPGB_PLAYER_BOX_INDEX" "canAccessBox must enforce one box per SteamID"
 Assert-FileContains $canAccessPath "RIPGB_fnc_isAdmin" "canAccessBox must allow whitelist admins"
-
-$openPath = Join-Path $functionsRoot "fn_openBox.sqf"
-Assert-FileContains $openPath "RIPGB_fnc_requestOpen" "openBox must request server-side validation"
-Assert-FileContains $openPath "remoteExecCall" "openBox must use remoteExecCall"
 
 $claimPath = Join-Path $functionsRoot "fn_claimBox.sqf"
 Assert-FileContains $claimPath "if\s*\(!isServer\)\s*exitWith" "claimBox must be server-only"
@@ -177,21 +186,34 @@ Assert-FileContains $monitorPath "RIPGB_SaveMonitorInterval" "monitorBoxes must 
 Assert-FileContains $monitorPath "RIPGB_fnc_snapshotCargo" "monitorBoxes must snapshot cargo"
 Assert-FileContains $monitorPath "RIPGB_fnc_saveState" "monitorBoxes must save changed cargo"
 
-$guardsPath = Join-Path $functionsRoot "fn_setupClientGuards.sqf"
-Assert-FileContains $guardsPath "InventoryOpened" "client guards must block direct inventory opens"
-Assert-FileContains $guardsPath "RIPGB_OpenAllowedUntil" "client guards must honor server-approved opens"
-Assert-FileContains $guardsPath "true\s*;\s*//\s*override" "client guards must override blocked inventory opens"
+$publishPath = Join-Path $functionsRoot "fn_publishClientActions.sqf"
+Assert-FileContains $publishPath "if\s*\(!isServer\)\s*exitWith" "publishClientActions must be server-only"
+Assert-FileContains $publishPath "remoteExec" "publishClientActions must push action/menu code to clients"
+Assert-FileContains $publishPath "addAction" "publishClientActions must add actions on clients"
+Assert-FileContains $publishPath "lockInventory" "publishClientActions must lock vanilla inventory access on clients"
+Assert-FileContains $publishPath "RIPGB_fnc_requestOpen" "published action must request server-side validation"
+Assert-FileContains $publishPath "RIPGB_AdminSteamIDs" "published action conditions must use synced admin SteamIDs"
+Assert-FileContains $publishPath "RIPGB_OwnerSteamID" "published action conditions must use synced owner SteamID"
+Assert-FileContains $publishPath "getPlayerUID" "published action conditions must compare player SteamID locally"
+Assert-FileNotContains $publishPath "RIPGB_fnc_canShowPlayerAction" "published normal action must not call client RIPGB functions"
+Assert-FileNotContains $publishPath "RIPGB_fnc_isAdmin" "published admin action must not call client RIPGB functions"
 
-$allowPath = Join-Path $functionsRoot "fn_allowOpenClient.sqf"
-Assert-FileContains $allowPath "action\s*\[\s*`"Gear`"" "allowOpenClient must open normal gear inventory"
-Assert-FileContains $allowPath "RIPGB_OpenAllowedUntil" "allowOpenClient must set an access token"
+$requestPath = Join-Path $functionsRoot "fn_requestOpen.sqf"
+Assert-FileContains $requestPath "if\s*\(!isServer\)\s*exitWith" "requestOpen must be server-only"
+Assert-FileContains $requestPath "remoteExec" "requestOpen must command the client from the server"
+Assert-FileContains $requestPath "lockInventory" "requestOpen must temporarily unlock client inventory"
+Assert-FileContains $requestPath "action\s*\[\s*`"Gear`"" "requestOpen must open normal gear inventory on the client"
+Assert-FileContains $requestPath "systemChat" "requestOpen must send denial messages without client RIPGB functions"
+Assert-FileNotContains $requestPath "RIPGB_fnc_allowOpenClient" "requestOpen must not call client RIPGB functions"
+Assert-FileNotContains $requestPath "RIPGB_fnc_notifyClient" "requestOpen must not call client RIPGB functions"
 
 $postInitPath = Join-Path $sourceRoot "XEH_postInit.sqf"
 Assert-FileContains $postInitPath "RIPGB_fnc_loadState" "postInit must load server state"
 Assert-FileContains $postInitPath "RIPGB_fnc_monitorBoxes" "postInit must start monitorBoxes"
 Assert-FileContains $postInitPath "addMissionEventHandler\s*\[\s*`"Ended`"" "postInit must save on Ended"
 Assert-FileContains $postInitPath "addMissionEventHandler\s*\[\s*`"MPEnded`"" "postInit must save on MPEnded"
-Assert-FileContains $postInitPath "RIPGB_fnc_setupClientGuards" "postInit must install client guards"
+Assert-FileNotContains $postInitPath "hasInterface" "postInit must not require the addon on clients"
+Assert-FileNotContains $postInitPath "RIPGB_fnc_setupClientGuards" "postInit must not install client RIPGB guards"
 
 if ($failures.Count -gt 0) {
     if (-not $Quiet) {

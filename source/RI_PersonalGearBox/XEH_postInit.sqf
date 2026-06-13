@@ -1,16 +1,12 @@
-if (isServer) then {
-    [] call RIPGB_fnc_loadState;
-    [] call RIPGB_fnc_monitorBoxes;
+if (!isServer) exitWith {};
 
-    addMissionEventHandler ["Ended", {
-        [] call RIPGB_fnc_saveAll;
-    }];
+[] call RIPGB_fnc_loadState;
+[] call RIPGB_fnc_monitorBoxes;
 
-    addMissionEventHandler ["MPEnded", {
-        [] call RIPGB_fnc_saveAll;
-    }];
-};
+addMissionEventHandler ["Ended", {
+    [] call RIPGB_fnc_saveAll;
+}];
 
-if (hasInterface) then {
-    [] call RIPGB_fnc_setupClientGuards;
-};
+addMissionEventHandler ["MPEnded", {
+    [] call RIPGB_fnc_saveAll;
+}];

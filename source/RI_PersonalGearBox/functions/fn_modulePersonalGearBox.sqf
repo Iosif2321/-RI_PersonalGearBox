@@ -27,5 +27,5 @@ if (missionNamespace getVariable ["RIPGB_DebugLogging", false]) then {
     diag_log format ["[RIPGB] Initializing box %1 with PersonalBoxID '%2' and owner '%3'.", _box, _boxID, _ownerSteamID];
 };
 
-[_box, _boxID, _ownerSteamID] remoteExecCall ["RIPGB_fnc_initBox", 0, format ["RIPGB_init_%1", _boxID]];
+[_box, _boxID, _ownerSteamID] call RIPGB_fnc_initBox;
 deleteVehicle _logic;

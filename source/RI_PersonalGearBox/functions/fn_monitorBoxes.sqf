@@ -19,6 +19,8 @@ missionNamespace setVariable ["RIPGB_MonitorStarted", true];
             private _box = RIPGB_BOX_OBJECTS getOrDefault [_boxID, objNull];
 
             if (!isNull _box) then {
+                [_box] call RIPGB_fnc_publishClientActions;
+
                 private _snapshot = [_box] call RIPGB_fnc_snapshotCargo;
                 private _signature = str _snapshot;
                 private _lastSignature = _box getVariable ["RIPGB_LastCargoSignature", ""];

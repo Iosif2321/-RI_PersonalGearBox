@@ -4,19 +4,27 @@ params [["_box", objNull, [objNull]], ["_unit", objNull, [objNull]], ["_adminOpe
 
 if (isNull _box || {isNull _unit}) exitWith {};
 
+private _clientOwner = owner _unit;
+private _sendMessage = {
+    params [["_message", "", [""]], ["_targetOwner", 0, [0]]];
+    if (_message isEqualTo "" || {_targetOwner isEqualTo 0}) exitWith {};
+    _message remoteExecCall ["systemChat", _targetOwner];
+    _message remoteExecCall ["hint", _targetOwner];
+};
+
 private _access = [_box, _unit, _adminOpen] call RIPGB_fnc_canAccessBox;
 _access params [["_allowed", false], ["_message", ""], ["_mode", ""]];
 
 if (!_allowed) exitWith {
     if (!(_message isEqualTo "")) then {
-        [_message, 1] remoteExecCall ["RIPGB_fnc_notifyClient", owner _unit];
+        [_message, _clientOwner] call _sendMessage;
     };
 };
 
 if (_mode isEqualTo "claim") then {
     private _claimed = [_box, _unit] call RIPGB_fnc_claimBox;
     if (!_claimed) exitWith {
-        ["You already have a personal gear box in this mission.", 1] remoteExecCall ["RIPGB_fnc_notifyClient", owner _unit];
+        ["You already have a personal gear box in this mission.", _clientOwner] call _sendMessage;
     };
 };
 
@@ -32,4 +40,22 @@ private _cargoToRestore = if (_owner isEqualTo "") then {
 [_box, _cargoToRestore] call RIPGB_fnc_restoreCargo;
 _box setVariable ["RIPGB_LastCargoSignature", str ([_box] call RIPGB_fnc_snapshotCargo), false];
 
-[_box] remoteExecCall ["RIPGB_fnc_allowOpenClient", owner _unit];
+[[_box], {
+    params [["_box", objNull, [objNull]]];
+    if (isNull _box) exitWith {};
+
+    _box lockInventory false;
+    player action ["Gear", _box];
+
+    private _deadline = time + 2;
+    waitUntil {
+        sleep 0.05;
+        !(isNull findDisplay 602) || {time > _deadline}
+    };
+    waitUntil {
+        sleep 0.25;
+        isNull findDisplay 602
+    };
+
+    _box lockInventory true;
+}] remoteExec ["spawn", _clientOwner];

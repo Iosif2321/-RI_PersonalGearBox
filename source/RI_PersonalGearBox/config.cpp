@@ -7,6 +7,7 @@ class CfgPatches {
         units[] = {"RIPGB_ModulePersonalGearBox"};
         weapons[] = {};
         requiredVersion = 2.00;
+        serverOnly = 1;
         requiredAddons[] = {"cba_main", "cba_settings", "cba_xeh", "A3_Modules_F"};
     };
 };
@@ -22,12 +23,7 @@ class CfgRemoteExec {
     class Functions {
         mode = 1;
         jip = 1;
-        class RIPGB_fnc_initBox { allowedTargets = 0; };
         class RIPGB_fnc_requestOpen { allowedTargets = 2; };
-        class RIPGB_fnc_claimBox { allowedTargets = 2; };
-        class RIPGB_fnc_saveState { allowedTargets = 2; };
-        class RIPGB_fnc_allowOpenClient { allowedTargets = 0; };
-        class RIPGB_fnc_notifyClient { allowedTargets = 0; };
     };
 };
 
@@ -40,7 +36,6 @@ class CfgFunctions {
             class initBox {};
             class canShowPlayerAction {};
             class canAccessBox {};
-            class openBox {};
             class claimBox {};
             class snapshotCargo {};
             class restoreCargo {};
@@ -49,10 +44,9 @@ class CfgFunctions {
             class saveAll {};
             class monitorBoxes {};
             class isAdmin {};
+            class getAdminSteamIDs {};
             class requestOpen {};
-            class allowOpenClient {};
-            class notifyClient {};
-            class setupClientGuards {};
+            class publishClientActions {};
         };
     };
 };
