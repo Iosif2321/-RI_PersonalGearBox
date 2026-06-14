@@ -10,7 +10,6 @@ if (_boxID isEqualTo "") exitWith {};
 
 private _adminSteamIDs = [] call RIPGB_fnc_getAdminSteamIDs;
 _box setVariable ["RIPGB_AdminSteamIDs", _adminSteamIDs, true];
-[_box, true] remoteExec ["lockInventory", 0, format ["RIPGB_lock_%1", _boxID]];
 
 if (_box getVariable ["RIPGB_ClientActionsPublished", false]) exitWith {};
 _box setVariable ["RIPGB_ClientActionsPublished", true, false];

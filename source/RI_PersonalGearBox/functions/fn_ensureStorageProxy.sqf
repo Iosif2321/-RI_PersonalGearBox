@@ -13,7 +13,6 @@ if (isNull _proxy) then {
     _proxy hideObjectGlobal true;
     _proxy enableSimulationGlobal false;
     _proxy allowDamage false;
-    _proxy lockInventory true;
 
     if (missionNamespace getVariable ["RIPGB_DebugLogging", false]) then {
         diag_log format ["[RIPGB] Created hidden storage proxy %1 for '%2'.", _proxy, _boxID];
@@ -25,6 +24,5 @@ if !(_maxLoad isEqualType 0) then { _maxLoad = 1000000; };
 
 _proxy setMaxLoad _maxLoad;
 _box setMaxLoad _maxLoad;
-[_proxy, true] remoteExec ["lockInventory", 0, format ["RIPGB_proxy_lock_%1", _boxID]];
 
 _proxy

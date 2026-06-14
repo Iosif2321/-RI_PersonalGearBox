@@ -49,7 +49,6 @@ _box setVariable ["RIPGB_LastCargoSignature", str ([_storage] call RIPGB_fnc_sna
     params [["_box", objNull, [objNull]], ["_storage", objNull, [objNull]]];
     if (isNull _box || {isNull _storage}) exitWith {};
 
-    _storage lockInventory false;
     player action ["Gear", _storage];
 
     private _deadline = time + 2;
@@ -64,5 +63,4 @@ _box setVariable ["RIPGB_LastCargoSignature", str ([_storage] call RIPGB_fnc_sna
 
     sleep 0.5;
     [_box, "clientClose"] remoteExecCall ["RIPGB_fnc_saveBoxNow", 2];
-    _storage lockInventory true;
 }] remoteExec ["spawn", _clientOwner];
