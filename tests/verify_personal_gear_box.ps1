@@ -82,6 +82,7 @@ $functionFiles = @(
     "fn_saveState.sqf",
     "fn_loadState.sqf",
     "fn_saveAll.sqf",
+    "fn_saveBoxNow.sqf",
     "fn_monitorBoxes.sqf",
     "fn_isAdmin.sqf",
     "fn_getAdminSteamIDs.sqf",
@@ -104,6 +105,7 @@ Assert-Contains $config "requiredAddons\[\]\s*=\s*\{[^}]*cba_main[^}]*cba_settin
 Assert-Contains $config "serverOnly\s*=\s*1" "config.cpp must mark the addon as server-only"
 Assert-Contains $config "mode\s*=\s*1" "CfgRemoteExec must use whitelist mode"
 Assert-Contains $config "class\s+RIPGB_fnc_requestOpen\s*\{\s*allowedTargets\s*=\s*2" "requestOpen must be server-targeted"
+Assert-Contains $config "class\s+RIPGB_fnc_saveBoxNow\s*\{\s*allowedTargets\s*=\s*2" "saveBoxNow must be server-targeted for save-on-close"
 Assert-NotContains $config "RIPGB_fnc_(allowOpenClient|notifyClient|setupClientGuards|openBox)" "CfgRemoteExec/CfgFunctions must not depend on RIPGB client functions"
 Assert-Contains $config "function\s*=\s*`"RIPGB_fnc_modulePersonalGearBox`"" "Eden module must call modulePersonalGearBox"
 Assert-Contains $config "sync\[\]\s*=\s*\{`"AnyVehicle`"\}" "Eden module must sync to an object"
@@ -180,6 +182,15 @@ $saveAllPath = Join-Path $functionsRoot "fn_saveAll.sqf"
 Assert-FileContains $saveAllPath "if\s*\(!isServer\)\s*exitWith" "saveAll must be server-only"
 Assert-FileContains $saveAllPath "RIPGB_fnc_saveState" "saveAll must call saveState"
 
+$saveBoxNowPath = Join-Path $functionsRoot "fn_saveBoxNow.sqf"
+Assert-FileContains $saveBoxNowPath "if\s*\(!isServer\)\s*exitWith" "saveBoxNow must be server-only"
+Assert-FileContains $saveBoxNowPath "RIPGB_fnc_snapshotCargo" "saveBoxNow must snapshot cargo immediately"
+Assert-FileContains $saveBoxNowPath "RIPGB_OwnerSteamID" "saveBoxNow must choose owner cargo vs seed cargo"
+Assert-FileContains $saveBoxNowPath "seedCargo" "saveBoxNow must save seed cargo for unowned boxes"
+Assert-FileContains $saveBoxNowPath "`"cargo`"" "saveBoxNow must save owner cargo"
+Assert-FileContains $saveBoxNowPath "RIPGB_LastCargoSignature" "saveBoxNow must update the last cargo signature"
+Assert-FileContains $saveBoxNowPath "RIPGB_fnc_saveState" "saveBoxNow must persist profileNamespace state"
+
 $monitorPath = Join-Path $functionsRoot "fn_monitorBoxes.sqf"
 Assert-FileContains $monitorPath "if\s*\(!isServer\)\s*exitWith" "monitorBoxes must be server-only"
 Assert-FileContains $monitorPath "RIPGB_SaveMonitorInterval" "monitorBoxes must use the CBA interval"
@@ -203,6 +214,7 @@ Assert-FileContains $requestPath "if\s*\(!isServer\)\s*exitWith" "requestOpen mu
 Assert-FileContains $requestPath "remoteExec" "requestOpen must command the client from the server"
 Assert-FileContains $requestPath "lockInventory" "requestOpen must temporarily unlock client inventory"
 Assert-FileContains $requestPath "action\s*\[\s*`"Gear`"" "requestOpen must open normal gear inventory on the client"
+Assert-FileContains $requestPath "RIPGB_fnc_saveBoxNow" "requestOpen must request an immediate server save after the inventory closes"
 Assert-FileContains $requestPath "systemChat" "requestOpen must send denial messages without client RIPGB functions"
 Assert-FileNotContains $requestPath "RIPGB_fnc_allowOpenClient" "requestOpen must not call client RIPGB functions"
 Assert-FileNotContains $requestPath "RIPGB_fnc_notifyClient" "requestOpen must not call client RIPGB functions"

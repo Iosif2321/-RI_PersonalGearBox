@@ -24,6 +24,7 @@ class CfgRemoteExec {
         mode = 1;
         jip = 1;
         class RIPGB_fnc_requestOpen { allowedTargets = 2; };
+        class RIPGB_fnc_saveBoxNow { allowedTargets = 2; };
     };
 };
 
@@ -42,6 +43,7 @@ class CfgFunctions {
             class saveState {};
             class loadState {};
             class saveAll {};
+            class saveBoxNow {};
             class monitorBoxes {};
             class isAdmin {};
             class getAdminSteamIDs {};

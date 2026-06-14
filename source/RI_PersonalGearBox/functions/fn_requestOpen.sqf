@@ -57,5 +57,7 @@ _box setVariable ["RIPGB_LastCargoSignature", str ([_box] call RIPGB_fnc_snapsho
         isNull findDisplay 602
     };
 
+    sleep 0.5;
+    [_box, "clientClose"] remoteExecCall ["RIPGB_fnc_saveBoxNow", 2];
     _box lockInventory true;
 }] remoteExec ["spawn", _clientOwner];
