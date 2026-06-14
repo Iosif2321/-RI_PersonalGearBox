@@ -127,11 +127,13 @@ if !(_maxLoad isEqualType 0) then { _maxLoad = 1000000; };
         _localProxy setPosATL _proxyPos;
         _localProxy setPhysicsCollisionFlag false;
         _localProxy setObjectScale 0.01;
-        sleep 0.25;
+        sleep 0.02;
         isNull findDisplay 602
     };
 
-    sleep 0.5;
+    _localProxy hideObject true;
+    _localProxy setObjectScale 0.0001;
+    _localProxy setPhysicsCollisionFlag false;
     private _snapshot = [_localProxy] call _snapshotCargoLocal;
     deleteVehicle _localProxy;
     [_box, "clientClose", _snapshot, player, _adminOpen] remoteExecCall ["RIPGB_fnc_saveBoxNow", 2];
