@@ -97,14 +97,18 @@ if !(_maxLoad isEqualType 0) then { _maxLoad = 1000000; };
         [getWeaponCargo _container, getMagazineCargo _container, getItemCargo _container, getBackpackCargo _container]
     };
 
-    private _proxyPos = getPosATL _box;
-    private _localProxy = "Box_NATO_Ammo_F" createVehicleLocal _proxyPos;
+    private _proxyPos = missionNamespace getVariable ["RIPGB_ClientProxyPosition", [0, 0, 10000]];
+    if !(_proxyPos isEqualType [] && {(count _proxyPos) >= 3}) then {
+        _proxyPos = [0, 0, 10000];
+    };
+
+    private _localProxy = createVehicleLocal ["Box_NATO_Ammo_F", _proxyPos, [], 0, "CAN_COLLIDE"];
     if (isNull _localProxy) exitWith {
         "Personal gear box local inventory proxy is not available." call BIS_fnc_error;
     };
 
     _localProxy setPosATL _proxyPos;
-    _localProxy setDir (getDir _box);
+    _localProxy setPhysicsCollisionFlag false;
     _localProxy allowDamage false;
     _localProxy setMaxLoad _maxLoad;
     [_localProxy, _cargoPacket] call _restoreCargoLocal;
@@ -117,6 +121,7 @@ if !(_maxLoad isEqualType 0) then { _maxLoad = 1000000; };
         !(isNull findDisplay 602) || {time > _deadline}
     };
     waitUntil {
+        _localProxy setPosATL _proxyPos;
         sleep 0.25;
         isNull findDisplay 602
     };
