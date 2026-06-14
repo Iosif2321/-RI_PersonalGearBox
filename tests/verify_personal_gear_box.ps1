@@ -73,7 +73,9 @@ foreach ($file in $requiredFiles) {
 $functionFiles = @(
     "fn_initSettings.sqf",
     "fn_modulePersonalGearBox.sqf",
+    "fn_resolveBoxID.sqf",
     "fn_initBox.sqf",
+    "fn_ensureStorageProxy.sqf",
     "fn_canShowPlayerAction.sqf",
     "fn_canAccessBox.sqf",
     "fn_claimBox.sqf",
@@ -120,6 +122,7 @@ foreach ($name in $functionFiles) {
 $settingsPath = Join-Path $functionsRoot "fn_initSettings.sqf"
 Assert-FileContains $settingsPath "RIPGB_AdminSteamIDs" "initSettings must add RIPGB_AdminSteamIDs"
 Assert-FileContains $settingsPath "RIPGB_SaveMonitorInterval" "initSettings must add RIPGB_SaveMonitorInterval"
+Assert-FileContains $settingsPath "RIPGB_MaxCargoLoad" "initSettings must add RIPGB_MaxCargoLoad"
 Assert-FileContains $settingsPath "RIPGB_DebugLogging" "initSettings must add RIPGB_DebugLogging"
 Assert-FileContains $settingsPath "CBA_fnc_addSetting" "initSettings must use CBA_fnc_addSetting"
 
@@ -128,14 +131,32 @@ Assert-FileContains $modulePath "if\s*\(!isServer\)\s*exitWith" "modulePersonalG
 Assert-FileContains $modulePath "count\s+_syncedObjects\s*!=\s*1" "modulePersonalGearBox must require exactly one synced object"
 Assert-FileContains $modulePath "PersonalBoxID" "modulePersonalGearBox must read PersonalBoxID"
 Assert-FileContains $modulePath "OwnerSteamID" "modulePersonalGearBox must read OwnerSteamID"
+Assert-FileContains $modulePath "RIPGB_fnc_resolveBoxID" "modulePersonalGearBox must resolve unique box IDs"
+
+$resolveBoxIDPath = Join-Path $functionsRoot "fn_resolveBoxID.sqf"
+Assert-FileContains $resolveBoxIDPath "if\s*\(!isServer\)\s*exitWith" "resolveBoxID must be server-only"
+Assert-FileContains $resolveBoxIDPath "RIPGB_MODULE_INDEX" "resolveBoxID must count initialized modules"
+Assert-FileContains $resolveBoxIDPath "RIPGB_REGISTERED_BOX_IDS" "resolveBoxID must index registered box IDs"
+Assert-FileContains $resolveBoxIDPath "Box_1" "resolveBoxID must treat the default Box_1 as auto-indexed"
+Assert-FileContains $resolveBoxIDPath "while" "resolveBoxID must avoid duplicate IDs"
 
 $initBoxPath = Join-Path $functionsRoot "fn_initBox.sqf"
 Assert-FileContains $initBoxPath "if\s*\(!isServer\)\s*exitWith" "initBox must be server-only"
 Assert-FileContains $initBoxPath "RIPGB_Initialized" "initBox must mark initialized boxes"
+Assert-FileContains $initBoxPath "RIPGB_fnc_ensureStorageProxy" "initBox must create a storage proxy"
 Assert-FileContains $initBoxPath "RIPGB_fnc_publishClientActions" "initBox must publish client actions from the server"
 Assert-FileNotContains $initBoxPath "hasInterface" "initBox must not require the addon on clients"
 Assert-FileNotContains $initBoxPath "RIPGB_fnc_canShowPlayerAction" "published normal action must not call client RIPGB functions"
 Assert-FileNotContains $initBoxPath "RIPGB_fnc_isAdmin" "published admin action must not call client RIPGB functions"
+
+$ensureProxyPath = Join-Path $functionsRoot "fn_ensureStorageProxy.sqf"
+Assert-FileContains $ensureProxyPath "if\s*\(!isServer\)\s*exitWith" "ensureStorageProxy must be server-only"
+Assert-FileContains $ensureProxyPath "createVehicle" "ensureStorageProxy must create a real inventory proxy"
+Assert-FileContains $ensureProxyPath "Box_NATO_Ammo_F" "ensureStorageProxy must use a supply box proxy"
+Assert-FileContains $ensureProxyPath "RIPGB_StorageProxy" "ensureStorageProxy must attach the proxy to the physical box"
+Assert-FileContains $ensureProxyPath "hideObjectGlobal" "ensureStorageProxy must hide the proxy object"
+Assert-FileContains $ensureProxyPath "setMaxLoad" "ensureStorageProxy must expand cargo capacity"
+Assert-FileContains $ensureProxyPath "RIPGB_MaxCargoLoad" "ensureStorageProxy must use configured max cargo load"
 
 $canShowPath = Join-Path $functionsRoot "fn_canShowPlayerAction.sqf"
 Assert-FileContains $canShowPath "RIPGB_OwnerSteamID" "canShowPlayerAction must inspect owner"
@@ -180,10 +201,12 @@ Assert-FileContains $loadStatePath "RIPGB_PLAYER_BOX_INDEX" "loadState must rebu
 
 $saveAllPath = Join-Path $functionsRoot "fn_saveAll.sqf"
 Assert-FileContains $saveAllPath "if\s*\(!isServer\)\s*exitWith" "saveAll must be server-only"
+Assert-FileContains $saveAllPath "RIPGB_fnc_ensureStorageProxy" "saveAll must snapshot storage proxies, not physical boxes"
 Assert-FileContains $saveAllPath "RIPGB_fnc_saveState" "saveAll must call saveState"
 
 $saveBoxNowPath = Join-Path $functionsRoot "fn_saveBoxNow.sqf"
 Assert-FileContains $saveBoxNowPath "if\s*\(!isServer\)\s*exitWith" "saveBoxNow must be server-only"
+Assert-FileContains $saveBoxNowPath "RIPGB_fnc_ensureStorageProxy" "saveBoxNow must snapshot the storage proxy"
 Assert-FileContains $saveBoxNowPath "RIPGB_fnc_snapshotCargo" "saveBoxNow must snapshot cargo immediately"
 Assert-FileContains $saveBoxNowPath "RIPGB_OwnerSteamID" "saveBoxNow must choose owner cargo vs seed cargo"
 Assert-FileContains $saveBoxNowPath "seedCargo" "saveBoxNow must save seed cargo for unowned boxes"
@@ -194,6 +217,7 @@ Assert-FileContains $saveBoxNowPath "RIPGB_fnc_saveState" "saveBoxNow must persi
 $monitorPath = Join-Path $functionsRoot "fn_monitorBoxes.sqf"
 Assert-FileContains $monitorPath "if\s*\(!isServer\)\s*exitWith" "monitorBoxes must be server-only"
 Assert-FileContains $monitorPath "RIPGB_SaveMonitorInterval" "monitorBoxes must use the CBA interval"
+Assert-FileContains $monitorPath "RIPGB_fnc_ensureStorageProxy" "monitorBoxes must snapshot storage proxies, not physical boxes"
 Assert-FileContains $monitorPath "RIPGB_fnc_snapshotCargo" "monitorBoxes must snapshot cargo"
 Assert-FileContains $monitorPath "RIPGB_fnc_saveState" "monitorBoxes must save changed cargo"
 
@@ -211,6 +235,7 @@ Assert-FileNotContains $publishPath "RIPGB_fnc_isAdmin" "published admin action 
 
 $requestPath = Join-Path $functionsRoot "fn_requestOpen.sqf"
 Assert-FileContains $requestPath "if\s*\(!isServer\)\s*exitWith" "requestOpen must be server-only"
+Assert-FileContains $requestPath "RIPGB_fnc_ensureStorageProxy" "requestOpen must open the storage proxy"
 Assert-FileContains $requestPath "remoteExec" "requestOpen must command the client from the server"
 Assert-FileContains $requestPath "lockInventory" "requestOpen must temporarily unlock client inventory"
 Assert-FileContains $requestPath "action\s*\[\s*`"Gear`"" "requestOpen must open normal gear inventory on the client"

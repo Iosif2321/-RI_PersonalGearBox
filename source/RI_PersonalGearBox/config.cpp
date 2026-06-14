@@ -8,7 +8,7 @@ class CfgPatches {
         weapons[] = {};
         requiredVersion = 2.00;
         serverOnly = 1;
-        requiredAddons[] = {"cba_main", "cba_settings", "cba_xeh", "A3_Modules_F"};
+        requiredAddons[] = {"cba_main", "cba_settings", "cba_xeh", "A3_Modules_F", "A3_Weapons_F_Ammoboxes"};
     };
 };
 
@@ -34,7 +34,9 @@ class CfgFunctions {
             file = "\RI_PersonalGearBox\functions";
             class initSettings {};
             class modulePersonalGearBox {};
+            class resolveBoxID {};
             class initBox {};
+            class ensureStorageProxy {};
             class canShowPlayerAction {};
             class canAccessBox {};
             class claimBox {};

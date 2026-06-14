@@ -19,7 +19,9 @@ private _existingBoxID = RIPGB_PLAYER_BOX_INDEX getOrDefault [_uid, ""];
 if (!(_existingBoxID isEqualTo "") && {!(_existingBoxID isEqualTo _boxID)}) exitWith { false };
 
 private _state = RIPGB_STATE getOrDefault [_boxID, createHashMap];
-private _cargo = _state getOrDefault ["seedCargo", [_box] call RIPGB_fnc_snapshotCargo];
+private _storage = [_box, _boxID] call RIPGB_fnc_ensureStorageProxy;
+if (isNull _storage) exitWith { false };
+private _cargo = _state getOrDefault ["seedCargo", [_storage] call RIPGB_fnc_snapshotCargo];
 
 _state set ["boxID", _boxID];
 _state set ["ownerUID", _uid];

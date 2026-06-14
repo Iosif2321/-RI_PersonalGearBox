@@ -29,23 +29,28 @@ if (_mode isEqualTo "claim") then {
 };
 
 private _boxID = _box getVariable ["RIPGB_BoxID", ""];
+private _storage = [_box, _boxID] call RIPGB_fnc_ensureStorageProxy;
+if (isNull _storage) exitWith {
+    ["Personal gear box storage proxy is not available.", _clientOwner] call _sendMessage;
+};
+
 private _state = RIPGB_STATE getOrDefault [_boxID, createHashMap];
 private _owner = _state getOrDefault ["ownerUID", _box getVariable ["RIPGB_OwnerSteamID", ""]];
 private _cargoToRestore = if (_owner isEqualTo "") then {
-    _state getOrDefault ["seedCargo", [_box] call RIPGB_fnc_snapshotCargo]
+    _state getOrDefault ["seedCargo", [_storage] call RIPGB_fnc_snapshotCargo]
 } else {
-    _state getOrDefault ["cargo", [_box] call RIPGB_fnc_snapshotCargo]
+    _state getOrDefault ["cargo", [_storage] call RIPGB_fnc_snapshotCargo]
 };
 
-[_box, _cargoToRestore] call RIPGB_fnc_restoreCargo;
-_box setVariable ["RIPGB_LastCargoSignature", str ([_box] call RIPGB_fnc_snapshotCargo), false];
+[_storage, _cargoToRestore] call RIPGB_fnc_restoreCargo;
+_box setVariable ["RIPGB_LastCargoSignature", str ([_storage] call RIPGB_fnc_snapshotCargo), false];
 
-[[_box], {
-    params [["_box", objNull, [objNull]]];
-    if (isNull _box) exitWith {};
+[[_box, _storage], {
+    params [["_box", objNull, [objNull]], ["_storage", objNull, [objNull]]];
+    if (isNull _box || {isNull _storage}) exitWith {};
 
-    _box lockInventory false;
-    player action ["Gear", _box];
+    _storage lockInventory false;
+    player action ["Gear", _storage];
 
     private _deadline = time + 2;
     waitUntil {
@@ -59,5 +64,5 @@ _box setVariable ["RIPGB_LastCargoSignature", str ([_box] call RIPGB_fnc_snapsho
 
     sleep 0.5;
     [_box, "clientClose"] remoteExecCall ["RIPGB_fnc_saveBoxNow", 2];
-    _box lockInventory true;
+    _storage lockInventory true;
 }] remoteExec ["spawn", _clientOwner];

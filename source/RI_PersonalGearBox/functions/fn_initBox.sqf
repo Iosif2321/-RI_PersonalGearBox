@@ -10,6 +10,10 @@ if (isNil "RIPGB_STATE") then { [] call RIPGB_fnc_loadState; };
 if (isNil "RIPGB_BOX_OBJECTS") then { RIPGB_BOX_OBJECTS = createHashMap; };
 
 RIPGB_BOX_OBJECTS set [_boxID, _box];
+private _storage = [_box, _boxID] call RIPGB_fnc_ensureStorageProxy;
+if (isNull _storage) exitWith {
+    diag_log format ["[RIPGB] Could not create storage proxy for '%1'.", _boxID];
+};
 
 private _state = RIPGB_STATE getOrDefault [_boxID, createHashMap];
 private _hasSavedState = count _state > 0;
@@ -37,7 +41,8 @@ private _cargoToRestore = if (_owner isEqualTo "") then {
     _state getOrDefault ["cargo", _seedCargo]
 };
 
-[_box, _cargoToRestore] call RIPGB_fnc_restoreCargo;
-_box setVariable ["RIPGB_LastCargoSignature", str ([_box] call RIPGB_fnc_snapshotCargo), false];
+[_storage, _cargoToRestore] call RIPGB_fnc_restoreCargo;
+[_box, createHashMap] call RIPGB_fnc_restoreCargo;
+_box setVariable ["RIPGB_LastCargoSignature", str ([_storage] call RIPGB_fnc_snapshotCargo), false];
 [_boxID] call RIPGB_fnc_saveState;
 [_box] call RIPGB_fnc_publishClientActions;

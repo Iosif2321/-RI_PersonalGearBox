@@ -1,5 +1,6 @@
 missionNamespace setVariable ["RIPGB_AdminSteamIDs", ""];
 missionNamespace setVariable ["RIPGB_SaveMonitorInterval", 2];
+missionNamespace setVariable ["RIPGB_MaxCargoLoad", 1000000];
 missionNamespace setVariable ["RIPGB_DebugLogging", false];
 
 if (isNil "CBA_fnc_addSetting") exitWith {
@@ -22,6 +23,16 @@ if (isNil "CBA_fnc_addSetting") exitWith {
     ["Save monitor interval", "Seconds between cargo snapshot checks on initialized personal gear boxes."],
     "RI Personal Gear Box",
     [0.5, 60, 2, 1],
+    1,
+    {}
+] call CBA_fnc_addSetting;
+
+[
+    "RIPGB_MaxCargoLoad",
+    "SLIDER",
+    ["Max cargo load", "Maximum load assigned to hidden storage proxies for personal gear boxes."],
+    "RI Personal Gear Box",
+    [1000, 1000000, 1000000, 0],
     1,
     {}
 ] call CBA_fnc_addSetting;
